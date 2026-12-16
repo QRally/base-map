@@ -1,1206 +1,632 @@
 <!DOCTYPE html>
-<html lang="en-GB" class="dark">
+<html lang="en-GB">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RODGE Base-Map Studio — Interactive VE / Fuel Grid & AI Sanity-Checker</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            oled: '#080808',
-            panel: '#111113',
-            panelBorder: '#242429',
-            amberAccent: '#facc15',
-            redAccent: '#ef4444',
-          }
-        }
-      }
-    };
-  </script>
+  <title>RODGE Base-Map Studio</title>
   <style>
+    :root {
+      --bg: #09090b;
+      --panel: #111115;
+      --panel-2: #18181d;
+      --border: #27272f;
+      --text: #f4f4f6;
+      --muted: #a1a1aa;
+      --accent: #facc15;
+      --accent-text: #111111;
+      --danger: #ef4444;
+      --ok: #22c55e;
+    }
+
+    * { box-sizing: border-box; }
+
     body {
-      background-color: #080808;
-      color: #f4f4f5;
-      font-family: 'Inter', sans-serif;
-      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      line-height: 1.45;
     }
 
-    /* Custom sleek dark scrollbar */
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #0d0d0f;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #27272a;
-      border-radius: 6px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #3f3f46;
+    .wrap {
+      max-width: 1280px;
+      margin: 0 auto;
     }
 
-    /* Grid Cell Selection & Cliff Warning Rings */
-    .ve-cell {
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: 0.04em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button, input, select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 0.88rem;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    button:hover {
+      border-color: #52525b;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(0.95);
+    }
+
+    .grid-layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .grid-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+    }
+
+    .field {
+      margin-bottom: 10px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .field input, .field select {
+      width: 100%;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .edit-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
       user-select: none;
-      transition: transform 0.08s ease, box-shadow 0.08s ease;
     }
-    .ve-cell.selected {
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 0.78rem;
+      text-align: center;
+    }
+
+    th, td {
+      border: 1px solid #22222a;
+      padding: 5px 4px;
+      min-width: 42px;
+    }
+
+    th {
+      background: #141419;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    th.load-col {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: #141419;
+      color: var(--text);
+      min-width: 58px;
+    }
+
+    td.cell {
+      cursor: pointer;
+      color: #111111;
+      font-weight: 700;
+      transition: transform 0.05s ease;
+    }
+
+    td.cell.selected {
       outline: 2px solid #ffffff;
       outline-offset: -2px;
-      box-shadow: inset 0 0 0 2px #080808, 0 0 10px rgba(250, 204, 21, 0.45);
-      z-index: 10;
-    }
-    .ve-cell.cliff-flag {
-      box-shadow: inset 0 0 0 2px #ef4444;
-    }
-    .ve-cell.selected.cliff-flag {
-      outline: 2px solid #facc15;
-      outline-offset: -2px;
-      box-shadow: inset 0 0 0 2px #ef4444;
     }
 
-    /* Subtle pulse for AI button */
-    @keyframes subtleGlow {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.25); }
-      50% { box-shadow: 0 0 18px 2px rgba(250, 204, 21, 0.35); }
+    td.cell.cliff {
+      box-shadow: inset 0 0 0 2px var(--danger);
     }
-    .ai-cta-glow {
-      animation: subtleGlow 3s infinite;
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .badge-local {
+      background: rgba(250, 204, 21, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(250, 204, 21, 0.4);
+    }
+
+    .badge-gemini {
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+
+    .report-box {
+      white-space: pre-wrap;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .status-line {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 8px;
     }
   </style>
 </head>
-<body class="min-h-screen bg-oled text-zinc-100 flex flex-col">
-
-  <!-- Top Cockpit Header -->
-  <header class="border-b border-panelBorder bg-panel/95 backdrop-blur sticky top-0 z-30">
-    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-      <!-- Brand Identity -->
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-amberAccent/15 border border-amberAccent/40 flex items-center justify-center shrink-0">
-            <svg class="w-6 h-6 text-amberAccent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 13h4l3-8 4 14 3-6h4" />
-            </svg>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h1 class="text-lg sm:text-xl font-extrabold tracking-wider text-white uppercase">
-                RODGE <span class="text-amberAccent">BASE-MAP STUDIO</span>
-              </h1>
-              <span class="hidden sm:inline-block text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-full bg-zinc-800 text-amberAccent border border-zinc-700">
-                v1.2 VE-LAB
-              </span>
-            </div>
-            <p class="text-xs text-zinc-400">Interactive VE / Fuel Grid Editor &amp; AI Sanity-Checker</p>
-          </div>
-        </div>
-
-        <!-- Mobile Primary AI Trigger -->
-        <button onclick="runAiSanityCheck()" class="lg:hidden px-3.5 py-2 rounded-xl bg-amberAccent text-black font-bold text-xs tracking-wide shadow hover:bg-yellow-300 active:scale-95 transition flex items-center gap-1.5">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
-          </svg>
-          AI Check
-        </button>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="brand">
+        <h1>RODGE BASE-MAP STUDIO</h1>
+        <p>Interactive VE / Fuel Grid Editor &amp; Session-Only AI Sanity-Checker</p>
       </div>
+      <div class="actions">
+        <button type="button" id="smoothBtn">Smooth Selected</button>
+        <button type="button" id="resetMapBtn">Reset Map</button>
+        <button type="button" class="btn-primary" id="aiCheckBtn">AI Check</button>
+      </div>
+    </div>
 
-      <!-- Engine Profile Bar -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2.5 bg-black/50 p-2 rounded-xl border border-zinc-800/90">
-        <div class="flex flex-col">
-          <label for="engineSpec" class="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold px-1">Engine Spec / Model</label>
-          <input id="engineSpec" type="text" value="2.0L 16V Inline-4" placeholder="e.g. 2.0L 16V / B18C / K20"
-            class="bg-zinc-900 border border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amberAccent w-full lg:w-44" />
+    <div class="grid-layout">
+      <div class="card">
+        <h2>Engine &amp; Session Key</h2>
+
+        <div class="field">
+          <label for="apiKeyInput">Gemini API Key (Session Only — Never Saved)</label>
+          <input
+            type="password"
+            id="apiKeyInput"
+            placeholder="Paste key for this tab only..."
+            autocomplete="off"
+          />
+          <div class="hint">
+            Cleared when you close or refresh the tab. Never written to storage.
+          </div>
         </div>
 
-        <div class="flex flex-col">
-          <label for="inductionType" class="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold px-1">Induction</label>
-          <select id="inductionType"
-            class="bg-zinc-900 border border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amberAccent w-full lg:w-40">
+        <div class="field">
+          <label for="engineSpec">Engine Spec / Model</label>
+          <input type="text" id="engineSpec" value="2.0L 16V Inline-4" />
+        </div>
+
+        <div class="field">
+          <label for="inductionType">Induction</label>
+          <select id="inductionType">
             <option value="Naturally Aspirated" selected>Naturally Aspirated</option>
             <option value="Turbocharged">Turbocharged</option>
             <option value="Supercharged">Supercharged</option>
           </select>
         </div>
 
-        <div class="flex flex-col">
-          <label for="scaleUnit" class="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold px-1">Table Scale / Units</label>
-          <select id="scaleUnit" onchange="handleScaleChange()"
-            class="bg-zinc-900 border border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amberAccent w-full lg:w-48">
-            <option value="Raw ECU Counts (0-255)" selected>Raw ECU Counts (0–255)</option>
-            <option value="VE % (0-130%)">VE % (0–130%)</option>
+        <div class="field">
+          <label for="scaleUnits">Table Scale / Units</label>
+          <select id="scaleUnits">
+            <option value="Raw ECU Counts (0-255)" selected>Raw ECU Counts (0-255)</option>
+            <option value="VE Percentage (%)">VE Percentage (%)</option>
+            <option value="Pulse Width (ms)">Pulse Width (ms)</option>
           </select>
         </div>
 
-        <div class="flex flex-col sm:col-span-2 lg:col-span-1">
-          <label for="camMods" class="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold px-1">Cam / Mods Notes</label>
-          <input id="camMods" type="text" value="Fast-road cams, 4-2-1 manifold, Speed-Density MAP" placeholder="Cams, injectors, ITB, exhaust..."
-            class="bg-zinc-900 border border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amberAccent w-full lg:w-64" />
+        <div class="field">
+          <label for="camNotes">Cam / Mods Notes</label>
+          <input
+            type="text"
+            id="camNotes"
+            value="Fast-road cams, 4-2-1 manifold, Speed-Density MAP"
+          />
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>VE Fuel Map Grid (kPa vs RPM)</h2>
+        <div class="edit-bar">
+          <button type="button" id="nudgeUpBtn">+1 Selected</button>
+          <button type="button" id="nudgeDownBtn">-1 Selected</button>
+          <button type="button" id="scaleUpBtn">+5% Selected</button>
+          <button type="button" id="scaleDownBtn">-5% Selected</button>
+          <button type="button" id="clearSelBtn">Clear Selection</button>
+        </div>
+        <div class="table-wrap">
+          <table id="mapTable"></table>
+        </div>
+        <div class="status-line" id="statusLine">
+          Click cells to select, or double-click a cell to edit directly. Red borders flag jumps greater than 20%.
         </div>
       </div>
     </div>
-  </header>
 
-  <!-- Toast / Status Banner (replaces alert/confirm) -->
-  <div id="toastBanner" class="fixed bottom-4 right-4 z-50 hidden max-w-sm bg-zinc-900 border border-amberAccent/60 text-zinc-100 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 text-xs">
-    <span class="w-2.5 h-2.5 rounded-full bg-amberAccent shrink-0"></span>
-    <span id="toastMessage" class="flex-1"></span>
-    <button onclick="hideToast()" class="text-zinc-400 hover:text-white font-bold px-1">✕</button>
-  </div>
-
-  <!-- Main Workspace -->
-  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 py-4 flex flex-col gap-4">
-
-    <!-- Quick-Edit Toolbar -->
-    <section class="bg-panel border border-panelBorder rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">
-      <!-- Adjustment Controls -->
-      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-        <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mr-1">Edit Selection:</span>
-
-        <button onclick="adjustSelected(-1)" title="Decrease selected cells by 1"
-          class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-mono font-bold text-zinc-100 active:scale-95 transition">
-          -1
-        </button>
-        <button onclick="adjustSelected(1)" title="Increase selected cells by 1"
-          class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-mono font-bold text-zinc-100 active:scale-95 transition">
-          +1
-        </button>
-        <button onclick="scaleSelected(0.95)" title="Trim selected cells by -5%"
-          class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-mono font-bold text-sky-300 active:scale-95 transition">
-          -5%
-        </button>
-        <button onclick="scaleSelected(1.05)" title="Enrich selected cells by +5%"
-          class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-mono font-bold text-amberAccent active:scale-95 transition">
-          +5%
-        </button>
-
-        <!-- Set Value Inline Control -->
-        <div class="flex items-center bg-zinc-950 border border-zinc-700 rounded-xl overflow-hidden">
-          <input id="setValInput" type="number" step="1" placeholder="Val"
-            class="w-16 bg-transparent px-2.5 py-2 text-xs font-mono text-white focus:outline-none" />
-          <button onclick="setSelectedValue()"
-            class="px-2.5 py-2 bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-amberAccent border-l border-zinc-700 transition">
-            Set
-          </button>
-        </div>
-
-        <div class="h-6 w-px bg-zinc-800 mx-0.5 hidden sm:block"></div>
-
-        <!-- Smoothing & Interpolation -->
-        <button onclick="smoothSelection()" title="Blend and smooth selected cells with neighbours"
-          class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-emerald-300 active:scale-95 transition">
-          Smooth Selection
-        </button>
-        <button onclick="interpolateHorizontal()" title="Linearly interpolate across columns in each selected row"
-          class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-zinc-200 active:scale-95 transition">
-          Interp H ↔
-        </button>
-        <button onclick="interpolateVertical()" title="Linearly interpolate across rows in each selected column"
-          class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-zinc-200 active:scale-95 transition">
-          Interp V ↕
-        </button>
-      </div>
-
-      <!-- History, Steep Jump Toggle & File I/O -->
-      <div class="flex flex-wrap items-center gap-2">
-        <button id="cliffToggleBtn" onclick="toggleCliffHighlight()"
-          class="px-3 py-2 rounded-xl bg-redAccent/15 border border-redAccent text-redAccent text-xs font-semibold flex items-center gap-1.5 transition">
-          <span class="w-2 h-2 rounded-full bg-redAccent animate-pulse"></span>
-          Highlight Steep Jumps (&gt;20%)
-        </button>
-
-        <button id="undoBtn" onclick="undoLastEdit()" disabled
-          class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 disabled:opacity-40 disabled:pointer-events-none border border-zinc-700 text-xs font-semibold text-zinc-200 transition">
-          Undo
-        </button>
-
-        <button onclick="resetToOriginal()"
-          class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-zinc-300 transition">
-          Reset Original
-        </button>
-
-        <button onclick="openImportModal()"
-          class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-zinc-200 transition">
-          Import / Paste Grid
-        </button>
-
-        <button onclick="exportCsv()"
-          class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-amberAccent transition">
-          Export CSV
-        </button>
-      </div>
-    </section>
-
-    <!-- Main Split: Grid Editor (Left/Top) + AI Diagnostic Console (Right/Bottom) -->
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-
-      <!-- Fuel Map Grid Panel -->
-      <section class="xl:col-span-8 bg-panel border border-panelBorder rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
-        <!-- Selection Telemetry Bar -->
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="flex flex-wrap items-center gap-3">
-            <span class="font-bold uppercase tracking-wider text-amberAccent flex items-center gap-1.5">
-              <span class="inline-block w-2.5 h-2.5 rounded-sm bg-amberAccent"></span>
-              VE Fuel Map Grid (11 × 21)
-            </span>
-            <span id="selectionReadout" class="font-mono text-zinc-300 bg-black/60 px-2.5 py-1 rounded-lg border border-zinc-800">
-              Selected: 99.6 kPa @ 400 RPM (Val: 220)
-            </span>
-          </div>
-
-          <div class="flex items-center gap-3 text-[11px] text-zinc-400">
-            <span id="cliffCountBadge" class="font-mono text-redAccent font-semibold"></span>
-            <span class="hidden sm:inline">Tip: Click &amp; drag or Shift+Click to select a block • Double-click cell to type</span>
-          </div>
-        </div>
-
-        <!-- Scrollable Heatmap Table Container -->
-        <div class="overflow-x-auto rounded-xl border border-zinc-800 bg-black">
-          <table id="fuelGridTable" class="w-full border-collapse text-center font-mono text-xs">
-            <!-- Populated dynamically by JS -->
-          </table>
-        </div>
-
-        <!-- Legend & Quick Preview Helper -->
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-1 text-[11px] text-zinc-400">
-          <div class="flex items-center gap-2">
-            <span>Scale Legend:</span>
-            <span class="px-2 py-0.5 rounded font-mono text-white font-semibold" style="background:#0284c7;">Low / Overrun</span>
-            <span class="px-2 py-0.5 rounded font-mono text-black font-semibold" style="background:#4ade80;">Cruise</span>
-            <span class="px-2 py-0.5 rounded font-mono text-black font-semibold" style="background:#facc15;">Mid Load</span>
-            <span class="px-2 py-0.5 rounded font-mono text-white font-semibold" style="background:#dc2626;">High Load / Peak</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="inline-block w-3 h-3 rounded-sm border-2 border-redAccent"></span>
-            <span>&gt;20% step jump from neighbour</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- AI Base-Map Sanity-Checker Panel -->
-      <aside class="xl:col-span-4 bg-panel border border-panelBorder rounded-2xl p-4 flex flex-col gap-3.5">
-        <div class="flex items-start justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-extrabold uppercase tracking-wider text-white flex items-center gap-2">
-              <svg class="w-4 h-4 text-amberAccent" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
-              </svg>
-              AI Base-Map Sanity-Checker
-            </h2>
-            <p class="text-xs text-zinc-400 mt-0.5">Analyses gradients, fueling cliffs &amp; zone plausibility against your engine profile.</p>
-          </div>
-        </div>
-
-        <!-- Local Deterministic Telemetry Summary Cards -->
-        <div id="localMathSummary" class="grid grid-cols-3 gap-2 text-center">
-          <div class="bg-black/60 border border-zinc-800 rounded-xl p-2">
-            <div class="text-[10px] uppercase text-zinc-400">Min / Max</div>
-            <div id="statMinMax" class="font-mono text-xs font-bold text-white mt-0.5">67 / 245</div>
-          </div>
-          <div class="bg-black/60 border border-zinc-800 rounded-xl p-2">
-            <div class="text-[10px] uppercase text-zinc-400">Steep Cliffs</div>
-            <div id="statCliffs" class="font-mono text-xs font-bold text-redAccent mt-0.5">0 cells</div>
-          </div>
-          <div class="bg-black/60 border border-zinc-800 rounded-xl p-2">
-            <div class="text-[10px] uppercase text-zinc-400">Top-Row Peak</div>
-            <div id="statTopPeak" class="font-mono text-xs font-bold text-amberAccent mt-0.5">245</div>
-          </div>
-        </div>
-
-        <!-- Primary AI Action Buttons -->
-        <div class="flex flex-col sm:flex-row xl:flex-col gap-2">
-          <button id="runAiBtn" onclick="runAiSanityCheck()"
-            class="w-full py-3 px-4 rounded-xl bg-amberAccent hover:bg-yellow-300 text-black font-extrabold text-xs uppercase tracking-wider transition active:scale-[0.99] ai-cta-glow flex items-center justify-center gap-2">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
-            Run AI Base-Map Check
-          </button>
-
-          <button onclick="applySmartSmoothPreview()"
-            class="w-full py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-zinc-200 transition flex items-center justify-center gap-1.5">
-            <span>✨ Try Smooth-Cliff Fix Preview (Auto-blend &gt;20% jumps)</span>
-          </button>
-        </div>
-
-        <!-- AI Diagnostic Output Container -->
-        <div id="aiReportContainer" class="bg-black/75 border border-zinc-800 rounded-xl p-3.5 min-h-[280px] max-h-[580px] overflow-y-auto text-xs leading-relaxed space-y-3">
-          <div class="text-zinc-400 space-y-2">
-            <p class="text-zinc-200 font-semibold">Ready to inspect your VE table.</p>
-            <p>Your grid is pre-loaded with the <span class="text-amberAccent font-mono">11 × 21</span> base map (<span class="font-mono">0.0–99.6 kPa</span>, <span class="font-mono">400–8000 RPM</span>).</p>
-            <p>Notice the sharp transitions around <span class="text-redAccent font-mono">26.2–32.4 kPa @ 3200–4400 RPM</span> where values drop abruptly from <span class="font-mono">204–220</span> down to <span class="font-mono">149–151</span>. Click <strong class="text-amberAccent">Run AI Base-Map Check</strong> to get a full diagnostic breakdown.</p>
-          </div>
-        </div>
-
-        <!-- Safety Disclaimer -->
-        <div class="text-[11px] text-zinc-500 border-t border-zinc-800/80 pt-2.5">
-          <strong class="text-zinc-400">Workshop Notice:</strong> Base-map sanity checks assess table geometry and plausibility only. Always verify fueling with a calibrated wideband AFR sensor and knock monitoring on initial start-up.
-        </div>
-      </aside>
-    </div>
-  </main>
-
-  <!-- Import / Paste Grid Modal -->
-  <div id="importModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-panel border border-zinc-700 rounded-2xl max-w-2xl w-full p-5 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-white uppercase tracking-wide">Import CSV or Paste Grid Numbers</h3>
-        <button onclick="closeImportModal()" class="text-zinc-400 hover:text-white text-lg font-bold px-2">✕</button>
-      </div>
-
-      <p class="text-xs text-zinc-400">
-        Upload a <span class="font-mono text-zinc-200">.csv</span> file or paste tab/comma-separated numbers below. You can paste either a raw <span class="font-mono text-amberAccent">11 × 21</span> numeric block or a full table including RPM header and Load kPa first column.
-      </p>
-
-      <div class="flex items-center gap-3">
-        <label class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-xs font-semibold text-white cursor-pointer transition">
-          Choose CSV File
-          <input id="csvFileInput" type="file" accept=".csv,.txt" onchange="handleCsvFileUpload(event)" class="hidden" />
-        </label>
-        <span id="fileNameLabel" class="text-xs text-zinc-400">No file chosen</span>
-      </div>
-
-      <textarea id="pasteGridTextarea" rows="10" placeholder="Paste grid rows here (comma, tab, or space separated)..."
-        class="w-full bg-black border border-zinc-700 rounded-xl p-3 font-mono text-xs text-zinc-100 focus:outline-none focus:border-amberAccent"></textarea>
-
-      <div class="flex justify-end gap-2">
-        <button onclick="closeImportModal()" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-zinc-300">
-          Cancel
-        </button>
-        <button onclick="applyPastedGrid()" class="px-4 py-2 rounded-xl bg-amberAccent hover:bg-yellow-300 text-black font-bold text-xs">
-          Load Into Grid
-        </button>
+    <div class="card">
+      <h2>Base-Map Review</h2>
+      <div id="sourceBadge" class="badge badge-local">Ready</div>
+      <div id="reportOutput" class="report-box">
+        Click <strong>AI Check</strong> to inspect the grid. If you leave the API key blank (or if the network call fails), local deterministic checks run automatically.
       </div>
     </div>
   </div>
 
   <script>
-    // =========================================================================
-    // 1. INITIAL DATA (Exact 11x21 VE Fuel Map Grid from User's Screenshot)
-    // =========================================================================
-    const RPM_AXIS = [
+    // Deliberately kept in memory for this page session only.
+    // Never persisted to localStorage, sessionStorage, or cookies.
+    const MODEL_NAME = "gemini-2.5-flash";
+    const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent`;
+
+    const RPM_BINS = [
       400, 800, 1000, 1200, 1600, 2000, 2400, 2800, 3200, 3600, 4000,
       4400, 4800, 5200, 5600, 6000, 6400, 6800, 7200, 7600, 8000
     ];
 
-    const LOAD_AXIS = [
+    const LOAD_BINS = [
       99.6, 80.1, 60.2, 50.0, 39.8, 32.4, 26.2, 18.0, 10.5, 4.7, 0.0
     ];
 
-    const ORIGINAL_GRID = [
-      [220, 220, 220, 220, 220, 220, 220, 220, 220, 245, 245, 245, 245, 245, 245, 235, 235, 235, 235, 235, 235], // 99.6
-      [220, 220, 220, 220, 220, 220, 235, 235, 245, 245, 245, 245, 245, 245, 245, 235, 235, 235, 235, 235, 235], // 80.1
-      [220, 220, 220, 220, 220, 220, 220, 235, 235, 235, 235, 235, 235, 235, 235, 204, 204, 204, 204, 204, 204], // 60.2
-      [204, 204, 220, 220, 220, 220, 220, 220, 220, 220, 220, 220, 204, 204, 204, 204, 204, 204, 204, 204, 204], // 50.0
-      [204, 204, 220, 220, 220, 220, 220, 220, 220, 220, 220, 220, 204, 204, 204, 204, 204, 204, 204, 204, 204], // 39.8
-      [204, 204, 220, 220, 220, 220, 220, 220, 204, 204, 204, 149, 141, 133, 128, 124, 120, 115, 112, 110, 107], // 32.4
-      [204, 204, 220, 220, 220, 220, 220, 220, 151, 142, 129, 124, 120, 115, 110, 108, 104, 100, 97, 95, 94],    // 26.2
-      [204, 204, 204, 204, 173, 152, 146, 127, 121, 115, 110, 101, 97, 92, 88, 85, 83, 82, 80, 77, 76],         // 18.0
-      [204, 204, 204, 204, 158, 142, 138, 123, 118, 107, 98, 92, 87, 83, 80, 78, 76, 74, 72, 71, 69],          // 10.5
-      [204, 204, 204, 204, 204, 137, 123, 97, 83, 74, 74, 74, 74, 74, 74, 72, 72, 72, 72, 69, 67],            // 4.7
-      [199, 199, 199, 150, 150, 150, 112, 103, 90, 83, 83, 83, 80, 80, 80, 80, 80, 80, 80, 80, 80]             // 0.0
+    const INITIAL_GRID = [
+      [220, 220, 220, 220, 220, 220, 220, 220, 220, 245, 245, 245, 245, 245, 245, 235, 235, 235, 235, 235, 235],
+      [220, 220, 220, 220, 220, 220, 235, 235, 245, 245, 245, 245, 245, 245, 235, 235, 235, 235, 235, 235, 235],
+      [220, 220, 220, 220, 220, 220, 220, 235, 235, 235, 235, 235, 235, 235, 235, 204, 204, 204, 204, 204, 204],
+      [204, 204, 220, 220, 220, 220, 220, 220, 220, 220, 220, 220, 204, 204, 204, 204, 204, 204, 204, 204, 204],
+      [204, 204, 220, 220, 220, 220, 220, 220, 220, 220, 220, 220, 204, 204, 204, 204, 204, 204, 204, 204, 204],
+      [204, 204, 220, 220, 220, 220, 220, 220, 204, 204, 204, 149, 141, 133, 128, 124, 120, 115, 112, 110, 107],
+      [204, 204, 220, 220, 220, 220, 220, 220, 151, 142, 129, 124, 120, 115, 110, 108, 104, 100,  97,  95,  94],
+      [204, 204, 204, 204, 173, 152, 146, 127, 121, 115, 110, 101,  97,  92,  88,  85,  83,  82,  80,  77,  76],
+      [204, 204, 204, 204, 158, 142, 138, 123, 118, 107,  98,  92,  87,  83,  80,  78,  76,  74,  72,  71,  69],
+      [204, 204, 204, 204, 137, 123,  97,  83,  74,  74,  74,  74,  74,  74,  74,  72,  72,  72,  72,  69,  67],
+      [199, 199, 199, 150, 150, 150, 112, 103,  90,  83,  83,  83,  80,  80,  80,  80,  80,  80,  80,  80,  80]
     ];
 
-    // Application State
-    let gridData = cloneGrid(ORIGINAL_GRID);
-    let undoStack = [];
-    let highlightCliffs = true;
-    let isDragging = false;
-    let dragStart = { r: 0, c: 0 };
-    let selection = { r1: 0, c1: 0, r2: 0, c2: 0 };
-    let editingCell = null; // { r, c }
+    let grid = INITIAL_GRID.map((row) => [...row]);
+    const selectedCells = new Set();
 
-    // =========================================================================
-    // 2. UTILITY HELPERS & HEATMAP COLOUR ENGINE
-    // =========================================================================
-    function cloneGrid(g) {
-      return g.map(row => [...row]);
+    function cellKey(r, c) {
+      return `${r}:${c}`;
     }
 
-    function pushUndo() {
-      undoStack.push(cloneGrid(gridData));
-      if (undoStack.length > 30) undoStack.shift();
-      document.getElementById('undoBtn').disabled = false;
+    function cellColor(val) {
+      const min = 65;
+      const max = 250;
+      const ratio = Math.max(0, Math.min(1, (val - min) / (max - min)));
+      const hue = Math.round((1 - ratio) * 210); // blue (low) -> green -> yellow -> red (high)
+      return `hsl(${hue}, 82%, 62%)`;
     }
 
-    function undoLastEdit() {
-      if (undoStack.length === 0) return;
-      gridData = undoStack.pop();
-      document.getElementById('undoBtn').disabled = undoStack.length === 0;
-      renderGrid();
-      showToast('Reverted last grid change.');
-    }
-
-    function showToast(msg) {
-      const banner = document.getElementById('toastBanner');
-      document.getElementById('toastMessage').textContent = msg;
-      banner.classList.remove('hidden');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(hideToast, 4000);
-    }
-
-    function hideToast() {
-      document.getElementById('toastBanner').classList.add('hidden');
-    }
-
-    function getNormalizedSelection() {
-      return {
-        minR: Math.min(selection.r1, selection.r2),
-        maxR: Math.max(selection.r1, selection.r2),
-        minC: Math.min(selection.c1, selection.c2),
-        maxC: Math.max(selection.c1, selection.c2)
-      };
-    }
-
-    function isCellSelected(r, c) {
-      const { minR, maxR, minC, maxC } = getNormalizedSelection();
-      return r >= minR && r <= maxR && c >= minC && c <= maxC;
-    }
-
-    // Smooth heatmap colour scale from cool blue/teal -> emerald -> amber -> hot red
-    function getHeatmapStyle(val) {
-      const isVePercent = document.getElementById('scaleUnit').value.includes('VE %');
-      const minVal = isVePercent ? 30 : 65;
-      const maxVal = isVePercent ? 120 : 245;
-      const t = Math.max(0, Math.min(1, (val - minVal) / (maxVal - minVal)));
-
-      // Multi-stop RGB interpolation matching motorsport ECU map aesthetics
-      const stops = [
-        { p: 0.00, rgb: [14, 116, 144] },   // Deep cyan-blue
-        { p: 0.25, rgb: [34, 197, 94] },    // Crisp green
-        { p: 0.55, rgb: [234, 179, 8] },    // Rich amber
-        { p: 0.80, rgb: [249, 115, 22] },   // Hot orange
-        { p: 1.00, rgb: [220, 38, 38] }     // Peak red
-      ];
-
-      let c1 = stops[0], c2 = stops[stops.length - 1];
-      for (let i = 0; i < stops.length - 1; i++) {
-        if (t >= stops[i].p && t <= stops[i + 1].p) {
-          c1 = stops[i];
-          c2 = stops[i + 1];
-          break;
-        }
-      }
-
-      const localT = (t - c1.p) / (c2.p - c1.p || 1);
-      const r = Math.round(c1.rgb[0] + (c2.rgb[0] - c1.rgb[0]) * localT);
-      const g = Math.round(c1.rgb[1] + (c2.rgb[1] - c1.rgb[1]) * localT);
-      const b = Math.round(c1.rgb[2] + (c2.rgb[2] - c1.rgb[2]) * localT);
-
-      // Calculate perceived brightness for high-contrast text
-      const luminance = (0.299 * r + 0.587 * g + 0.114 * b);
-      const textColor = luminance > 138 ? '#09090b' : '#ffffff';
-
-      return { bg: `rgb(${r}, ${g}, ${b})`, text: textColor };
-    }
-
-    // Detect cells with >20% jump relative to an orthogonal neighbour
-    function computeCliffMatrix() {
-      const rows = gridData.length;
-      const cols = gridData[0].length;
-      const cliffs = Array.from({ length: rows }, () => Array(cols).fill(false));
-      const cliffDetails = [];
-
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const val = gridData[r][c];
-          if (val <= 0) continue;
-
-          // Check right neighbour
-          if (c + 1 < cols) {
-            const right = gridData[r][c + 1];
-            const pctDiff = Math.abs(right - val) / Math.max(val, right);
-            if (pctDiff > 0.20) {
-              cliffs[r][c] = true;
-              cliffs[r][c + 1] = true;
-              cliffDetails.push({
-                type: 'RPM step',
-                load: LOAD_AXIS[r],
-                fromRpm: RPM_AXIS[c],
-                toRpm: RPM_AXIS[c + 1],
-                fromVal: val,
-                toVal: right,
-                pct: Math.round(pctDiff * 100)
-              });
-            }
-          }
-
-          // Check downward neighbour
-          if (r + 1 < rows) {
-            const down = gridData[r + 1][c];
-            const pctDiff = Math.abs(down - val) / Math.max(val, down);
-            if (pctDiff > 0.20) {
-              cliffs[r][c] = true;
-              cliffs[r + 1][c] = true;
-              cliffDetails.push({
-                type: 'Load step',
-                rpm: RPM_AXIS[c],
-                fromLoad: LOAD_AXIS[r],
-                toLoad: LOAD_AXIS[r + 1],
-                fromVal: val,
-                toVal: down,
-                pct: Math.round(pctDiff * 100)
+    function findCliffs(threshold = 0.2) {
+      const cliffs = [];
+      for (let r = 0; r < grid.length; r++) {
+        for (let c = 0; c < grid[r].length; c++) {
+          const cur = grid[r][c];
+          if (r + 1 < grid.length) {
+            const next = grid[r + 1][c];
+            if (cur > 0 && Math.abs(next - cur) / cur > threshold) {
+              cliffs.push({
+                type: "load-step",
+                rpm: RPM_BINS[c],
+                fromLoad: LOAD_BINS[r],
+                toLoad: LOAD_BINS[r + 1],
+                fromVal: cur,
+                toVal: next,
+                pct: Math.round((Math.abs(next - cur) / cur) * 100),
+                r,
+                c
               });
             }
           }
         }
       }
-
-      let flaggedCount = 0;
-      cliffs.forEach(row => row.forEach(flag => { if (flag) flaggedCount++; }));
-      return { cliffs, cliffDetails, flaggedCount };
+      return cliffs;
     }
 
-    // =========================================================================
-    // 3. RENDER GRID & TELEMETRY
-    // =========================================================================
     function renderGrid() {
-      const table = document.getElementById('fuelGridTable');
-      const { cliffs, flaggedCount } = computeCliffMatrix();
+      const table = document.getElementById("mapTable");
+      const cliffs = findCliffs(0.2);
+      const cliffSet = new Set(cliffs.map((item) => cellKey(item.r, item.c)));
 
-      let html = '<thead><tr class="bg-zinc-950 text-zinc-300 border-b border-zinc-800">';
-      html += '<th class="sticky left-0 z-20 bg-zinc-950 px-2 py-2 text-[10px] font-bold text-amberAccent border-r border-zinc-800 whitespace-nowrap">kPa \\ RPM</th>';
+      let html = "<thead><tr><th class='load-col'>kPa \\ RPM</th>";
+      for (const rpm of RPM_BINS) {
+        html += `<th>${rpm}</th>`;
+      }
+      html += "</tr></thead><tbody>";
 
-      RPM_AXIS.forEach(rpm => {
-        html += `<th class="px-1.5 py-2 text-[11px] font-semibold text-zinc-300 border-r border-zinc-800/60 min-w-[44px]">${rpm}</th>`;
-      });
-      html += '</tr></thead><tbody>';
-
-      for (let r = 0; r < LOAD_AXIS.length; r++) {
-        const loadVal = LOAD_AXIS[r].toFixed(1);
-        const isTopRow = r === 0;
-        html += '<tr class="border-b border-zinc-900/80">';
-        html += `<th class="sticky left-0 z-10 px-2 py-2 text-[11px] font-bold border-r border-zinc-800 whitespace-nowrap ${
-          isTopRow ? 'bg-amberAccent text-black' : 'bg-zinc-950 text-zinc-300'
-        }">${loadVal}</th>`;
-
-        for (let c = 0; c < RPM_AXIS.length; c++) {
-          const val = gridData[r][c];
-          const { bg, text } = getHeatmapStyle(val);
-          const selClass = isCellSelected(r, c) ? 'selected' : '';
-          const cliffClass = (highlightCliffs && cliffs[r][c]) ? 'cliff-flag' : '';
-
-          if (editingCell && editingCell.r === r && editingCell.c === c) {
-            html += `<td class="p-0 border-r border-zinc-900/60" style="background:${bg};">
-              <input id="inlineCellInput" type="number" value="${val}"
-                onkeydown="handleInlineInputKey(event, ${r}, ${c})"
-                onblur="commitInlineInput(${r}, ${c})"
-                class="w-full h-8 bg-black text-amberAccent text-center font-mono text-xs font-bold focus:outline-none border-2 border-amberAccent" />
-            </td>`;
-          } else {
-            html += `<td
-              data-r="${r}" data-c="${c}"
-              onmousedown="handleCellMouseDown(event, ${r}, ${c})"
-              onmouseover="handleCellMouseOver(${r}, ${c})"
-              ondblclick="startInlineEdit(${r}, ${c})"
-              style="background-color:${bg}; color:${text};"
-              class="ve-cell cursor-pointer py-2 px-1 font-bold text-xs border-r border-black/25 ${selClass} ${cliffClass}">
-              ${val}
-            </td>`;
-          }
+      for (let r = 0; r < LOAD_BINS.length; r++) {
+        html += `<tr><th class="load-col">${LOAD_BINS[r].toFixed(1)}</th>`;
+        for (let c = 0; c < RPM_BINS.length; c++) {
+          const val = grid[r][c];
+          const key = cellKey(r, c);
+          const isSel = selectedCells.has(key) ? " selected" : "";
+          const isCliff = cliffSet.has(key) ? " cliff" : "";
+          html += `<td class="cell${isSel}${isCliff}" data-r="${r}" data-c="${c}" style="background:${cellColor(val)}">${val}</td>`;
         }
-        html += '</tr>';
+        html += "</tr>";
       }
 
-      html += '</tbody>';
+      html += "</tbody>";
       table.innerHTML = html;
 
-      if (editingCell) {
-        const inp = document.getElementById('inlineCellInput');
-        if (inp) {
-          inp.focus();
-          inp.select();
-        }
-      }
+      table.querySelectorAll("td.cell").forEach((td) => {
+        td.addEventListener("click", (e) => {
+          const r = Number(td.dataset.r);
+          const c = Number(td.dataset.c);
+          const key = cellKey(r, c);
+          if (!e.shiftKey) {
+            selectedCells.clear();
+          }
+          if (selectedCells.has(key)) {
+            selectedCells.delete(key);
+          } else {
+            selectedCells.add(key);
+          }
+          renderGrid();
+        });
 
-      updateTelemetryReadouts(flaggedCount);
-    }
-
-    function updateTelemetryReadouts(flaggedCount) {
-      const { minR, maxR, minC, maxC } = getNormalizedSelection();
-      const count = (maxR - minR + 1) * (maxC - minC + 1);
-      const readoutEl = document.getElementById('selectionReadout');
-
-      if (count === 1) {
-        const val = gridData[minR][minC];
-        readoutEl.textContent = `Selected: ${LOAD_AXIS[minR].toFixed(1)} kPa @ ${RPM_AXIS[minC]} RPM (Val: ${val})`;
-      } else {
-        let sum = 0;
-        for (let r = minR; r <= maxR; r++) {
-          for (let c = minC; c <= maxC; c++) sum += gridData[r][c];
-        }
-        const avg = (sum / count).toFixed(1);
-        readoutEl.textContent = `Block: ${count} cells (${LOAD_AXIS[maxR].toFixed(1)}–${LOAD_AXIS[minR].toFixed(1)} kPa, ${RPM_AXIS[minC]}–${RPM_AXIS[maxC]} RPM) • Avg: ${avg}`;
-      }
-
-      // Update local stats cards
-      let minV = Infinity, maxV = -Infinity;
-      gridData.forEach(row => row.forEach(v => {
-        if (v < minV) minV = v;
-        if (v > maxV) maxV = v;
-      }));
-      const topPeak = Math.max(...gridData[0]);
-
-      document.getElementById('statMinMax').textContent = `${minV} / ${maxV}`;
-      document.getElementById('statCliffs').textContent = `${flaggedCount} cells`;
-      document.getElementById('statTopPeak').textContent = `${topPeak}`;
-      document.getElementById('cliffCountBadge').textContent = flaggedCount > 0
-        ? `⚠ ${flaggedCount} cliff cells (>20% jump)`
-        : '✓ Smooth transitions';
-    }
-
-    // =========================================================================
-    // 4. GRID SELECTION & INLINE EDITING
-    // =========================================================================
-    function handleCellMouseDown(e, r, c) {
-      if (editingCell) return;
-      if (e.shiftKey) {
-        selection.r2 = r;
-        selection.c2 = c;
-      } else {
-        isDragging = true;
-        dragStart = { r, c };
-        selection = { r1: r, c1: c, r2: r, c2: c };
-      }
-      renderGrid();
-    }
-
-    function handleCellMouseOver(r, c) {
-      if (!isDragging) return;
-      selection.r2 = r;
-      selection.c2 = c;
-      renderGrid();
-    }
-
-    window.addEventListener('mouseup', () => {
-      isDragging = false;
-    });
-
-    function startInlineEdit(r, c) {
-      editingCell = { r, c };
-      renderGrid();
-    }
-
-    function handleInlineInputKey(e, r, c) {
-      if (e.key === 'Enter') {
-        commitInlineInput(r, c);
-      } else if (e.key === 'Escape') {
-        editingCell = null;
-        renderGrid();
-      }
-    }
-
-    function commitInlineInput(r, c) {
-      const inp = document.getElementById('inlineCellInput');
-      if (!inp) return;
-      const parsed = parseFloat(inp.value);
-      editingCell = null;
-      if (!isNaN(parsed) && parsed >= 0) {
-        const rounded = Math.round(parsed * 10) / 10;
-        if (rounded !== gridData[r][c]) {
-          pushUndo();
-          gridData[r][c] = rounded;
-        }
-      }
-      renderGrid();
-    }
-
-    // Keyboard arrow navigation & quick +/- keys
-    window.addEventListener('keydown', (e) => {
-      if (editingCell) return;
-      const tag = document.activeElement?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
-        e.preventDefault();
-        let { r2, c2 } = selection;
-        if (e.key === 'ArrowUp') r2 = Math.max(0, r2 - 1);
-        if (e.key === 'ArrowDown') r2 = Math.min(LOAD_AXIS.length - 1, r2 + 1);
-        if (e.key === 'ArrowLeft') c2 = Math.max(0, c2 - 1);
-        if (e.key === 'ArrowRight') c2 = Math.min(RPM_AXIS.length - 1, c2 + 1);
-
-        if (e.shiftKey) {
-          selection.r2 = r2;
-          selection.c2 = c2;
-        } else {
-          selection = { r1: r2, c1: c2, r2, c2 };
-        }
-        renderGrid();
-      } else if (e.key === '+' || e.key === '=') {
-        adjustSelected(1);
-      } else if (e.key === '-' || e.key === '_') {
-        adjustSelected(-1);
-      }
-    });
-
-    // =========================================================================
-    // 5. TOOLBAR OPERATIONS (Adjust, Scale, Set, Smooth, Interpolate, Reset)
-    // =========================================================================
-    function adjustSelected(delta) {
-      pushUndo();
-      const { minR, maxR, minC, maxC } = getNormalizedSelection();
-      for (let r = minR; r <= maxR; r++) {
-        for (let c = minC; c <= maxC; c++) {
-          gridData[r][c] = Math.max(0, Math.round((gridData[r][c] + delta) * 10) / 10);
-        }
-      }
-      renderGrid();
-    }
-
-    function scaleSelected(factor) {
-      pushUndo();
-      const { minR, maxR, minC, maxC } = getNormalizedSelection();
-      for (let r = minR; r <= maxR; r++) {
-        for (let c = minC; c <= maxC; c++) {
-          gridData[r][c] = Math.max(0, Math.round(gridData[r][c] * factor));
-        }
-      }
-      renderGrid();
-    }
-
-    function setSelectedValue() {
-      const val = parseFloat(document.getElementById('setValInput').value);
-      if (isNaN(val) || val < 0) {
-        showToast('Enter a valid non-negative number first.');
-        return;
-      }
-      pushUndo();
-      const { minR, maxR, minC, maxC } = getNormalizedSelection();
-      for (let r = minR; r <= maxR; r++) {
-        for (let c = minC; c <= maxC; c++) {
-          gridData[r][c] = Math.round(val * 10) / 10;
-        }
-      }
-      renderGrid();
-    }
-
-    function smoothSelection() {
-      pushUndo();
-      const { minR, maxR, minC, maxC } = getNormalizedSelection();
-      const snapshot = cloneGrid(gridData);
-
-      for (let r = minR; r <= maxR; r++) {
-        for (let c = minC; c <= maxC; c++) {
-          let total = snapshot[r][c] * 2; // Weight centre cell
-          let weight = 2;
-          const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
-          dirs.forEach(([dr, dc]) => {
-            const nr = r + dr, nc = c + dc;
-            if (nr >= 0 && nr < LOAD_AXIS.length && nc >= 0 && nc < RPM_AXIS.length) {
-              total += snapshot[nr][nc];
-              weight += 1;
+        td.addEventListener("dblclick", () => {
+          const r = Number(td.dataset.r);
+          const c = Number(td.dataset.c);
+          const current = grid[r][c];
+          const input = prompt(`Set value for ${LOAD_BINS[r]} kPa @ ${RPM_BINS[c]} RPM:`, String(current));
+          if (input !== null && input.trim() !== "") {
+            const parsed = Number(input);
+            if (!Number.isNaN(parsed)) {
+              grid[r][c] = Math.max(0, Math.min(255, Math.round(parsed)));
+              renderGrid();
             }
-          });
-          gridData[r][c] = Math.round(total / weight);
-        }
-      }
-      renderGrid();
-      showToast('Smoothed selected region.');
-    }
-
-    function interpolateHorizontal() {
-      const { minR, maxR, minC, maxC } = getNormalizedSelection();
-      if (maxC - minC < 2) {
-        showToast('Select at least 3 columns across to interpolate horizontally.');
-        return;
-      }
-      pushUndo();
-      for (let r = minR; r <= maxR; r++) {
-        const startVal = gridData[r][minC];
-        const endVal = gridData[r][maxC];
-        const steps = maxC - minC;
-        for (let c = minC + 1; c < maxC; c++) {
-          const t = (c - minC) / steps;
-          gridData[r][c] = Math.round(startVal + (endVal - startVal) * t);
-        }
-      }
-      renderGrid();
-      showToast('Interpolated horizontally across selection.');
-    }
-
-    function interpolateVertical() {
-      const { minR, maxR, minC, maxC } = getNormalizedSelection();
-      if (maxR - minR < 2) {
-        showToast('Select at least 3 rows vertically to interpolate.');
-        return;
-      }
-      pushUndo();
-      for (let c = minC; c <= maxC; c++) {
-        const startVal = gridData[minR][c];
-        const endVal = gridData[maxR][c];
-        const steps = maxR - minR;
-        for (let r = minR + 1; r < maxR; r++) {
-          const t = (r - minR) / steps;
-          gridData[r][c] = Math.round(startVal + (endVal - startVal) * t);
-        }
-      }
-      renderGrid();
-      showToast('Interpolated vertically across selection.');
-    }
-
-    function toggleCliffHighlight() {
-      highlightCliffs = !highlightCliffs;
-      const btn = document.getElementById('cliffToggleBtn');
-      if (highlightCliffs) {
-        btn.className = 'px-3 py-2 rounded-xl bg-redAccent/15 border border-redAccent text-redAccent text-xs font-semibold flex items-center gap-1.5 transition';
-      } else {
-        btn.className = 'px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-400 text-xs font-semibold flex items-center gap-1.5 transition';
-      }
-      renderGrid();
-    }
-
-    function resetToOriginal() {
-      pushUndo();
-      gridData = cloneGrid(ORIGINAL_GRID);
-      renderGrid();
-      showToast('Reset grid to original base-map values.');
-    }
-
-    function handleScaleChange() {
-      renderGrid();
-      showToast(`Display scale switched to ${document.getElementById('scaleUnit').value}.`);
-    }
-
-    // Auto-smooth pass specifically targeting >20% jump cells so user can test AI re-check
-    function applySmartSmoothPreview() {
-      const { cliffs, flaggedCount } = computeCliffMatrix();
-      if (flaggedCount === 0) {
-        showToast('No >20% jump cliffs detected to smooth.');
-        return;
-      }
-      pushUndo();
-      const snapshot = cloneGrid(gridData);
-      for (let r = 0; r < LOAD_AXIS.length; r++) {
-        for (let c = 0; c < RPM_AXIS.length; c++) {
-          if (cliffs[r][c]) {
-            let sum = snapshot[r][c];
-            let count = 1;
-            [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dr, dc]) => {
-              const nr = r + dr, nc = c + dc;
-              if (nr >= 0 && nr < LOAD_AXIS.length && nc >= 0 && nc < RPM_AXIS.length) {
-                sum += snapshot[nr][nc];
-                count++;
-              }
-            });
-            gridData[r][c] = Math.round(sum / count);
           }
-        }
-      }
-      renderGrid();
-      showToast(`Blended ${flaggedCount} cliff cells. Run AI Base-Map Check again to compare!`);
-    }
-
-    // =========================================================================
-    // 6. IMPORT / EXPORT CSV & CLIPBOARD GRID PARSER
-    // =========================================================================
-    function exportCsv() {
-      const lines = [];
-      lines.push(['Load_kPa \\ RPM', ...RPM_AXIS].join(','));
-      for (let r = 0; r < LOAD_AXIS.length; r++) {
-        lines.push([LOAD_AXIS[r].toFixed(1), ...gridData[r]].join(','));
-      }
-      const csvContent = lines.join('\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'rodge-ve-basemap.csv';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('Exported rodge-ve-basemap.csv');
-    }
-
-    function openImportModal() {
-      document.getElementById('importModal').classList.remove('hidden');
-    }
-
-    function closeImportModal() {
-      document.getElementById('importModal').classList.add('hidden');
-    }
-
-    function handleCsvFileUpload(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      document.getElementById('fileNameLabel').textContent = file.name;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        document.getElementById('pasteGridTextarea').value = e.target.result || '';
-      };
-      reader.readAsText(file);
-    }
-
-    function applyPastedGrid() {
-      const raw = document.getElementById('pasteGridTextarea').value.trim();
-      if (!raw) {
-        showToast('Paste grid numbers or choose a CSV file first.');
-        return;
-      }
-
-      const rawLines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const parsedRows = [];
-
-      for (const line of rawLines) {
-        const tokens = line.split(/[\t,; ]+/).filter(Boolean);
-        const nums = tokens.map(t => Number(t)).filter(n => !isNaN(n));
-        if (nums.length === 0) continue;
-
-        // Skip header row if it looks like RPM axis (e.g. starts with 400, 800, 1000)
-        if (parsedRows.length === 0 && nums.length >= 20 && nums[0] === 400 && nums[1] === 800) {
-          continue;
-        }
-
-        // If row has 22 numbers (Load kPa prefix + 21 cells), drop the first kPa column
-        if (nums.length === RPM_AXIS.length + 1) {
-          parsedRows.push(nums.slice(1));
-        } else if (nums.length === RPM_AXIS.length) {
-          parsedRows.push(nums);
-        }
-      }
-
-      if (parsedRows.length !== LOAD_AXIS.length) {
-        showToast(`Expected ${LOAD_AXIS.length} rows of ${RPM_AXIS.length} values (found ${parsedRows.length} valid rows).`);
-        return;
-      }
-
-      pushUndo();
-      gridData = parsedRows.map(r => r.map(v => Math.max(0, Math.round(v * 10) / 10)));
-      renderGrid();
-      closeImportModal();
-      showToast('Successfully imported grid data.');
-    }
-
-    // =========================================================================
-    // 7. GEMINI AI BASE-MAP SANITY-CHECKER
-    // =========================================================================
-    function buildGridMarkdownTable() {
-      const header = '| Load (kPa) | ' + RPM_AXIS.join(' | ') + ' |';
-      const sep = '|---|' + RPM_AXIS.map(() => '---').join('|') + '|';
-      const rows = LOAD_AXIS.map((load, r) => {
-        return `| ${load.toFixed(1)} | ` + gridData[r].join(' | ') + ' |';
+        });
       });
-      return [header, sep, ...rows].join('\n');
+
+      document.getElementById("statusLine").textContent =
+        `Selected cells: ${selectedCells.size} | Flagged load cliffs (>20%): ${cliffs.length}`;
     }
 
-    function escapeHtml(str) {
-      return str
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+    function applyToSelected(fn) {
+      if (selectedCells.size === 0) {
+        alert("Select one or more cells first.");
+        return;
+      }
+      for (const key of selectedCells) {
+        const [r, c] = key.split(":").map(Number);
+        grid[r][c] = Math.max(0, Math.min(255, Math.round(fn(grid[r][c], r, c))));
+      }
+      renderGrid();
     }
 
-    // Clean markdown-to-HTML renderer for structured AI report
-    function formatAiReportHtml(mdText) {
-      const escaped = escapeHtml(mdText);
-      const lines = escaped.split('\n');
-      let html = '';
-      let inList = false;
-
-      for (let line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed) {
-          if (inList) {
-            html += '</ul>';
-            inList = false;
+    function smoothSelected() {
+      if (selectedCells.size === 0) {
+        alert("Select cells to smooth.");
+        return;
+      }
+      const nextGrid = grid.map((row) => [...row]);
+      for (const key of selectedCells) {
+        const [r, c] = key.split(":").map(Number);
+        const neighbours = [];
+        for (const [dr, dc] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < grid.length && nc >= 0 && nc < grid[0].length) {
+            neighbours.push(grid[nr][nc]);
           }
-          continue;
         }
+        const avg = neighbours.reduce((a, b) => a + b, 0) / neighbours.length;
+        nextGrid[r][c] = Math.max(0, Math.min(255, Math.round(avg)));
+      }
+      grid = nextGrid;
+      renderGrid();
+    }
 
-        // Section Headings
-        if (trimmed.startsWith('### ') || trimmed.startsWith('## ') || /^\*\*(Overall|Flagged|Idle|First-Start).*\*\*$/.test(trimmed)) {
-          if (inList) { html += '</ul>'; inList = false; }
-          const title = trimmed.replace(/^#+\s*/, '').replace(/\*\*/g, '');
-          html += `<h3 class="text-xs font-extrabold uppercase tracking-wider text-amberAccent pt-2 pb-1 border-b border-zinc-800">${title}</h3>`;
-          continue;
+    function runLocalChecks() {
+      const spec = document.getElementById("engineSpec").value.trim() || "Unspecified engine";
+      const induction = document.getElementById("inductionType").value;
+      const units = document.getElementById("scaleUnits").value;
+      const notes = document.getElementById("camNotes").value.trim() || "None listed";
+
+      const flat = grid.flat();
+      const minVal = Math.min(...flat);
+      const maxVal = Math.max(...flat);
+      const cliffs = findCliffs(0.2);
+
+      const topRow = grid[0];
+      const maxTop = Math.max(...topRow);
+      const peakRpm = RPM_BINS[topRow.indexOf(maxTop)];
+
+      const lines = [
+        `OVERALL BASE SHAPE & VIABILITY`,
+        `Table spans ${minVal} to ${maxVal} (${units}) across ${LOAD_BINS[LOAD_BINS.length - 1].toFixed(1)}-${LOAD_BINS[0].toFixed(1)} kPa for ${spec} (${induction}). Peak high-load value sits near ${peakRpm} RPM (${maxTop}). Notes: ${notes}.`,
+        ``,
+        `FLAGGED CLIFFS & SUSPECT TRANSITIONS (>20% step between load rows)`
+      ];
+
+      if (cliffs.length === 0) {
+        lines.push(`• No load-to-load jumps above 20% detected.`);
+      } else {
+        for (const item of cliffs.slice(0, 8)) {
+          lines.push(
+            `• ${item.rpm} RPM (${item.fromLoad.toFixed(1)} -> ${item.toLoad.toFixed(1)} kPa): ${item.fromVal} -> ${item.toVal} (${item.pct}% change)`
+          );
         }
-
-        // Bullet points
-        if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-          if (!inList) {
-            html += '<ul class="list-disc pl-4 space-y-1.5 text-zinc-200">';
-            inList = true;
-          }
-          const itemText = trimmed.slice(2)
-            .replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>')
-            .replace(/`(.*?)`/g, '<code class="font-mono text-amberAccent bg-zinc-900 px-1 py-0.5 rounded">$1</code>');
-          html += `<li>${itemText}</li>`;
-          continue;
-        }
-
-        if (inList) { html += '</ul>'; inList = false; }
-        const paraText = trimmed
-          .replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>')
-          .replace(/`(.*?)`/g, '<code class="font-mono text-amberAccent bg-zinc-900 px-1 py-0.5 rounded">$1</code>');
-        html += `<p class="text-zinc-300">${paraText}</p>`;
       }
 
-      if (inList) html += '</ul>';
-      return html;
+      lines.push(
+        ``,
+        `FIRST-RUN SAFEGUARD`,
+        `Treat any base map as a starting point only. Verify AFR with a wideband sensor and creep up load gradually.`
+      );
+
+      return lines.join("\n");
     }
 
-    async function runAiSanityCheck() {
-      const btn = document.getElementById('runAiBtn');
-      const reportBox = document.getElementById('aiReportContainer');
+    async function fetchGeminiReview(apiKey, retries = 2) {
+      const cleanKey = (apiKey || "").trim();
+      if (!cleanKey) {
+        throw new Error("No session API key entered");
+      }
 
-      const engineSpec = document.getElementById('engineSpec').value.trim() || 'Unspecified Engine';
-      const inductionType = document.getElementById('inductionType').value;
-      const scaleUnit = document.getElementById('scaleUnit').value;
-      const camMods = document.getElementById('camMods').value.trim() || 'None specified';
+      const spec = document.getElementById("engineSpec").value.trim();
+      const induction = document.getElementById("inductionType").value;
+      const units = document.getElementById("scaleUnits").value;
+      const notes = document.getElementById("camNotes").value.trim();
 
-      const { cliffDetails, flaggedCount } = computeCliffMatrix();
-      let minV = Infinity, maxV = -Infinity;
-      gridData.forEach(row => row.forEach(v => {
-        if (v < minV) minV = v;
-        if (v > maxV) maxV = v;
-      }));
-
-      // Idle zone (0.0 to 18.0 kPa, 800-1200 RPM)
-      const idleAvg = (
-        (gridData[10][1] + gridData[10][2] + gridData[9][1] + gridData[9][2] + gridData[7][1] + gridData[7][2]) / 6
-      ).toFixed(1);
-
-      const cliffSummaryText = cliffDetails.length > 0
-        ? cliffDetails.map(d =>
-            d.type === 'RPM step'
-              ? `- ${d.load.toFixed(1)} kPa: ${d.fromRpm}->${d.toRpm} RPM jumps ${d.fromVal}->${d.toVal} (${d.pct}%)`
-              : `- ${d.rpm} RPM: ${d.fromLoad.toFixed(1)}->${d.toLoad.toFixed(1)} kPa jumps ${d.fromVal}->${d.toVal} (${d.pct}%)`
-          ).join('\n')
-        : 'None detected above 20%.';
-
-      const systemInstruction = `You are a senior motorsport calibration engineer reviewing a starting VE / Fuel base map.
-Use UK English spelling (e.g., analyse, optimised, behaviour, flat-spot, tickover/idle).
-Be practical, direct, and safety-conscious. Never claim a base map is ready for full-power pulls without wideband AFR validation.
-Format your response with exact Markdown headings:
-### Overall Base Shape & Viability
-### Flagged Cliffs & Suspect Transitions
-### Idle, Cruise & Top-End Assessment
-### First-Start & Road-Test Watchouts
-Use concise bullet points under each heading, citing exact kPa and RPM coordinates from the table.`;
-
-      const userPrompt = `Please sanity-check this fuel/VE base map for initial engine start-up and light road tuning:
-
-ENGINE PROFILE:
-- Engine Spec/Model: ${engineSpec}
-- Induction: ${inductionType}
-- Table Scale/Units: ${scaleUnit}
-- Cam / Mods Notes: ${camMods}
-
-LOCAL DETERMINISTIC PRE-CHECK:
-- Grid Min / Max: ${minV} / ${maxV}
-- Low-load / Idle region average (800–1200 RPM, 0–18 kPa): ${idleAvg}
-- Steep step jumps (>20% adjacent change): ${flaggedCount} cells flagged:
-${cliffSummaryText}
-
-FULL VE / FUEL GRID (Load kPa rows vs RPM columns):
-${buildGridMarkdownTable()}`;
-
-      // Loading UI state
-      btn.disabled = true;
-      btn.classList.add('opacity-70');
-      reportBox.innerHTML = `
-        <div class="flex flex-col items-center justify-center py-12 text-center space-y-3">
-          <div class="w-8 h-8 border-2 border-amberAccent border-t-transparent rounded-full animate-spin"></div>
-          <div class="text-xs font-semibold text-amberAccent uppercase tracking-wider">Analysing 231 VE Cells &amp; Gradients...</div>
-          <p class="text-[11px] text-zinc-400 max-w-xs">Checking load-to-RPM curvature, step cliffs, and induction plausibility.</p>
-        </div>
-      `;
-
-      const apiKey = "";
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      const prompt = [
+        `Review this VE/fuel grid as a sanity check for a starting base map (not a final tune).`,
+        `Engine: ${spec} | Induction: ${induction} | Units: ${units} | Notes: ${notes}`,
+        `Load bins (kPa): ${JSON.stringify(LOAD_BINS)}`,
+        `RPM bins: ${JSON.stringify(RPM_BINS)}`,
+        `Grid rows (top to bottom matching load bins): ${JSON.stringify(grid)}`
+      ].join("\n");
 
       const payload = {
-        contents: [{ parts: [{ text: userPrompt }] }],
-        systemInstruction: { parts: [{ text: systemInstruction }] }
+        contents: [{ parts: [{ text: prompt }] }],
+        systemInstruction: {
+          parts: [{
+            text: "You are a practical motorsport tuning sanity-checker. Be concise, flag steep cliffs or anomalies, note assumptions, and remind the user to verify with wideband AFR."
+          }]
+        }
       };
 
-      // Exponential backoff fetch helper
-      async function fetchWithBackoff(retries = 3, delay = 1000) {
-        for (let attempt = 0; attempt <= retries; attempt++) {
-          try {
-            const response = await fetch(apiUrl, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload)
-            });
-            if (!response.ok) {
-              throw new Error(`HTTP ${response.status}`);
-            }
-            return await response.json();
-          } catch (err) {
-            if (attempt === retries) throw err;
-            await new Promise(res => setTimeout(res, delay * Math.pow(2, attempt)));
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        try {
+          const res = await fetch(GEMINI_ENDPOINT, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": cleanKey
+            },
+            body: JSON.stringify(payload)
+          });
+
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
           }
+
+          const data = await res.json();
+          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!text) {
+            throw new Error("Empty response from Gemini");
+          }
+          return text;
+        } catch (err) {
+          if (attempt === retries) throw err;
+          await new Promise((r) => setTimeout(r, 350 * (attempt + 1)));
         }
       }
+    }
+
+    async function handleAiCheck() {
+      const badge = document.getElementById("sourceBadge");
+      const output = document.getElementById("reportOutput");
+      const apiKey = document.getElementById("apiKeyInput").value;
+
+      output.textContent = "Running sanity check...";
 
       try {
-        const result = await fetchWithBackoff();
-        const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!text) {
-          throw new Error('Empty response from Gemini');
-        }
-        reportBox.innerHTML = formatAiReportHtml(text);
-        showToast('AI base-map diagnostic complete.');
-      } catch (error) {
-        // Fallback offline/deterministic diagnostic if network/API is unavailable
-        reportBox.innerHTML = buildDeterministicFallbackReport(
-          engineSpec, inductionType, scaleUnit, minV, maxV, idleAvg, cliffDetails
-        );
-        showToast('Displayed local deterministic engineering diagnostic.');
-      } finally {
-        btn.disabled = false;
-        btn.classList.remove('opacity-70');
+        const geminiText = await fetchGeminiReview(apiKey);
+        badge.className = "badge badge-gemini";
+        badge.textContent = "Gemini AI (Session Key)";
+        output.textContent = geminiText;
+      } catch (_err) {
+        badge.className = "badge badge-local";
+        badge.textContent = "Local Rule Check (No Key / Fallback)";
+        output.textContent = runLocalChecks();
       }
     }
 
-    function buildDeterministicFallbackReport(engineSpec, inductionType, scaleUnit, minV, maxV, idleAvg, cliffDetails) {
-      const topCliffs = cliffDetails.slice(0, 6).map(d =>
-        d.type === 'RPM step'
-          ? `<li><strong>${d.load.toFixed(1)} kPa (${d.fromRpm} → ${d.toRpm} RPM):</strong> Drops/jumps from <code>${d.fromVal}</code> to <code>${d.toVal}</code> (${d.pct}% change).</li>`
-          : `<li><strong>${d.rpm} RPM (${d.fromLoad.toFixed(1)} → ${d.toLoad.toFixed(1)} kPa):</strong> Steps from <code>${d.fromVal}</code> to <code>${d.toVal}</code> (${d.pct}% change).</li>`
-      ).join('');
-
-      return `
-        <h3 class="text-xs font-extrabold uppercase tracking-wider text-amberAccent pt-1 pb-1 border-b border-zinc-800">Overall Base Shape &amp; Viability</h3>
-        <p class="text-zinc-300">Table spans <code>${minV}</code> to <code>${maxV}</code> (${scaleUnit}) across <code>0.0–99.6 kPa</code>, matching a <strong>${inductionType}</strong> atmospheric load range for <strong>${escapeHtml(engineSpec)}</strong>. Overall directional trend rises sensibly with load and mid-range RPM.</p>
-
-        <h3 class="text-xs font-extrabold uppercase tracking-wider text-amberAccent pt-2 pb-1 border-b border-zinc-800">Flagged Cliffs &amp; Suspect Transitions</h3>
-        <ul class="list-disc pl-4 space-y-1.5 text-zinc-200">
-          ${topCliffs || '<li>No >20% cliffs detected—transitions are relatively gradual.</li>'}
-        </ul>
-
-        <h3 class="text-xs font-extrabold uppercase tracking-wider text-amberAccent pt-2 pb-1 border-b border-zinc-800">Idle, Cruise &amp; Top-End Assessment</h3>
-        <ul class="list-disc pl-4 space-y-1.5 text-zinc-200">
-          <li><strong>Idle / Low Load:</strong> Average around <code>${idleAvg}</code> at 800–1200 RPM, stepping down cleanly into high-RPM overrun (<code>67–80</code>).</li>
-          <li><strong>Mid-Load Shelf:</strong> Watch the flat <code>204–220</code> plateau between <code>39.8–50.0 kPa</code>; verify whether your cam profile actually holds flat VE there.</li>
-          <li><strong>Top End (99.6 kPa):</strong> Peaks at <code>245</code> from <code>3600–5600 RPM</code>, tapering slightly to <code>235</code> up to <code>8000 RPM</code>—plausible for a tuned NA engine past torque peak.</li>
-        </ul>
-
-        <h3 class="text-xs font-extrabold uppercase tracking-wider text-amberAccent pt-2 pb-1 border-b border-zinc-800">First-Start &amp; Road-Test Watchouts</h3>
-        <ul class="list-disc pl-4 space-y-1.5 text-zinc-200">
-          <li>Warm the engine to operating temperature before trimming idle cells so coolant enrichment is inactive.</li>
-          <li>Sweep gently through <code>26.2–32.4 kPa</code> around <code>3200–4400 RPM</code> while watching wideband AFR for lean hesitation across the step-down.</li>
-        </ul>
-      `;
-    }
-
-    // Boot application
-    window.addEventListener('DOMContentLoaded', () => {
+    document.getElementById("nudgeUpBtn").addEventListener("click", () => applyToSelected((v) => v + 1));
+    document.getElementById("nudgeDownBtn").addEventListener("click", () => applyToSelected((v) => v - 1));
+    document.getElementById("scaleUpBtn").addEventListener("click", () => applyToSelected((v) => v * 1.05));
+    document.getElementById("scaleDownBtn").addEventListener("click", () => applyToSelected((v) => v * 0.95));
+    document.getElementById("smoothBtn").addEventListener("click", smoothSelected);
+    document.getElementById("clearSelBtn").addEventListener("click", () => {
+      selectedCells.clear();
       renderGrid();
     });
+    document.getElementById("resetMapBtn").addEventListener("click", () => {
+      grid = INITIAL_GRID.map((row) => [...row]);
+      selectedCells.clear();
+      renderGrid();
+    });
+    document.getElementById("aiCheckBtn").addEventListener("click", handleAiCheck);
+
+    renderGrid();
   </script>
 </body>
 </html>
