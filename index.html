@@ -80,12 +80,15 @@
     .ai-cta-glow {
       animation: subtleGlow 3s infinite;
     }
+    body { padding-bottom: 150px; }
+    #toastBanner { bottom: 160px; }
+    #dock button { min-width:44px; padding:8px 10px; border:1px solid #52525b; border-radius:8px; background:#18181b; font-weight:bold; }
   </style>
 </head>
 <body class="min-h-screen bg-oled text-zinc-100 flex flex-col">
 
   <!-- Top Cockpit Header -->
-  <header class="border-b border-panelBorder bg-panel/95 backdrop-blur sticky top-0 z-30">
+  <header class="border-b border-panelBorder bg-panel/95 backdrop-blur lg:sticky lg:top-0 z-30">
     <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
       <!-- Brand Identity -->
       <div class="flex items-center justify-between">
@@ -360,6 +363,19 @@
       </aside>
     </div>
   </main>
+
+  <div id="dock" style="position:fixed;left:0;right:0;bottom:0;z-index:40;background:#111113;border-top:2px solid #facc15;padding:8px;font:13px sans-serif;color:#f4f4f5;text-align:center">
+    <div id="dockCell"></div>
+    <div id="dockGauge" style="font:bold 22px monospace;margin:4px 0"></div>
+    <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">
+      <button onclick="adjustSelected(-5)">-5</button>
+      <button onclick="adjustSelected(-1)">-1</button>
+      <button onclick="adjustSelected(1)">+1</button>
+      <button onclick="adjustSelected(5)">+5</button>
+      <button onclick="undoLastEdit()">Undo</button>
+      <button onclick="newEngine()">New practice engine</button>
+    </div>
+  </div>
 
   <!-- Import / Paste Grid Modal -->
   <div id="importModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -677,6 +693,7 @@
       document.getElementById('statCliffs').textContent = `${flaggedCount} cells`;
       document.getElementById('statTopPeak').textContent = `${topPeak}`;
       renderTableChecks();
+      updateDock();
       document.getElementById('cliffCountBadge').textContent = flaggedCount > 0
         ? `⚠ ${flaggedCount} cliff cells (>20% jump)`
         : '✓ Smooth transitions';
@@ -1225,6 +1242,46 @@ ${buildGridMarkdownTable()}`;
         btn.disabled = false;
         btn.classList.remove('opacity-70');
       }
+    }
+
+    // Simulated wideband: a made-up "ideal" map that the gauge compares against
+    let secretGrid;
+    function makeSecret() {
+      secretGrid = ORIGINAL_GRID.map(row => row.map(v =>
+        Math.min(255, Math.round(v * (0.88 + Math.random() * 0.24)))));
+    }
+    makeSecret();
+
+    function newEngine() {
+      makeSecret();
+      renderGrid();
+      showToast('New practice engine. The gauge readings have changed.');
+    }
+
+    function targetAfr(r) {
+      return LOAD_AXIS[r] >= 80 ? 12.8 : LOAD_AXIS[r] >= 60 ? 13.8 : 14.7;
+    }
+
+    function updateDock() {
+      const cell = document.getElementById('dockCell');
+      const gauge = document.getElementById('dockGauge');
+      const { minR, maxR, minC, maxC } = getNormalizedSelection();
+      if (minR !== maxR || minC !== maxC) {
+        cell.textContent = 'Block selected';
+        gauge.textContent = 'Tap one cell to read the gauge';
+        return;
+      }
+      const value = gridData[minR][minC];
+      const target = targetAfr(minR);
+      cell.textContent = `${LOAD_AXIS[minR].toFixed(1)} kPa @ ${RPM_AXIS[minC]} RPM | cell value ${value}`;
+      if (isVeScale() || value <= 0) {
+        gauge.textContent = 'Gauge works on raw counts above 0';
+        return;
+      }
+      const afr = target * secretGrid[minR][minC] / value;
+      const onTarget = Math.abs(afr - target) <= 0.15;
+      gauge.textContent = `SIM AFR ${afr.toFixed(1)} | target ${target.toFixed(1)}${onTarget ? ' ✓' : ''}`;
+      gauge.style.color = onTarget ? '#4ade80' : '#facc15';
     }
 
     // Boot application
