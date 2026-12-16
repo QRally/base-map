@@ -80,8 +80,8 @@
     .ai-cta-glow {
       animation: subtleGlow 3s infinite;
     }
-    body { padding-bottom: 150px; }
-    #toastBanner { bottom: 160px; }
+    body { padding-bottom: 230px; }
+    #toastBanner { bottom: 240px; }
     #dock button { min-width:44px; padding:8px 10px; border:1px solid #52525b; border-radius:8px; background:#18181b; font-weight:bold; }
   </style>
 </head>
@@ -373,6 +373,10 @@
       <button onclick="adjustSelected(1)">+1</button>
       <button onclick="adjustSelected(5)">+5</button>
       <button onclick="undoLastEdit()">Undo</button>
+      <button id="rangeBtn" onclick="setRangeMode(!rangeMode)">Select range</button>
+      <button onclick="interpolateHorizontal()">Interp H</button>
+      <button onclick="interpolateVertical()">Interp V</button>
+      <button onclick="loadAnswer()">Load answer map</button>
       <button onclick="newEngine()">New practice engine</button>
     </div>
   </div>
@@ -702,11 +706,19 @@
     // =========================================================================
     // 4. GRID SELECTION & INLINE EDITING
     // =========================================================================
+    // Touch screens have no Shift-click: the next tap ends the range
+    let rangeMode = false;
+    function setRangeMode(on) {
+      rangeMode = on;
+      document.getElementById('rangeBtn').textContent = on ? 'Now tap the last cell' : 'Select range';
+    }
+
     function handleCellMouseDown(e, r, c) {
       if (editingCell) return;
-      if (e.shiftKey) {
+      if (e.shiftKey || rangeMode) {
         selection.r2 = r;
         selection.c2 = c;
+        setRangeMode(false);
       } else {
         isDragging = true;
         dragStart = { r, c };
@@ -1247,8 +1259,13 @@ ${buildGridMarkdownTable()}`;
     // Simulated wideband: a made-up "ideal" map that the gauge compares against
     let secretGrid;
     function makeSecret() {
-      secretGrid = ORIGINAL_GRID.map(row => row.map(v =>
-        Math.min(255, Math.round(v * (0.88 + Math.random() * 0.24)))));
+      const peakRpm = 4000 + Math.random() * 1500;
+      const peakValue = 215 + Math.random() * 25;
+      secretGrid = LOAD_AXIS.map(load => RPM_AXIS.map(rpm => {
+        const loadShape = 0.6 + 0.4 * Math.sqrt(load / 99.6);
+        const rpmShape = 1 - 0.18 * ((rpm - peakRpm) / 4500) ** 2;
+        return Math.round(peakValue * loadShape * rpmShape);
+      }));
     }
     makeSecret();
 
@@ -1256,6 +1273,17 @@ ${buildGridMarkdownTable()}`;
       makeSecret();
       renderGrid();
       showToast('New practice engine. The gauge readings have changed.');
+    }
+
+    function loadAnswer() {
+      if (isVeScale()) {
+        showToast('Switch to raw counts first.');
+        return;
+      }
+      pushUndo();
+      gridData = cloneGrid(secretGrid);
+      renderGrid();
+      showToast('Practice answer map loaded, not for a real car. Undo brings yours back.');
     }
 
     function targetAfr(r) {
@@ -1267,7 +1295,7 @@ ${buildGridMarkdownTable()}`;
       const gauge = document.getElementById('dockGauge');
       const { minR, maxR, minC, maxC } = getNormalizedSelection();
       if (minR !== maxR || minC !== maxC) {
-        cell.textContent = 'Block selected';
+        cell.textContent = `${(maxR - minR + 1) * (maxC - minC + 1)} cells selected`;
         gauge.textContent = 'Tap one cell to read the gauge';
         return;
       }
